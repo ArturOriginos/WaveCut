@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wavecut</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4m12-4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2m3-5v10m4-13v16m4-12v8m4-4h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" class="logo" aria-hidden="true"><use href="#i-wave"/></svg>
+      <span>Wavecut</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btnUndo" title="Отменить (Ctrl+Z)" disabled><svg><use href="#i-undo"/></svg></button>
+    <button class="icon-btn" id="btnRedo" title="Повторить (Ctrl+Y)" disabled><svg><use href="#i-redo"/></svg></button>
+    <span class="sep"></span>
+    <button class="btn" id="btnOpen" title="Открыть файл (Ctrl+O)"><svg><use href="#i-open"/></svg>Открыть</button>
+    <button class="btn primary" id="btnSave" title="Сохранить звук (Ctrl+S)" disabled><svg><use href="#i-save"/></svg>Сохранить звук</button>
+  </header>
+
+  <main>
+    <!-- пустое состояние -->
+    <section id="empty" class="empty">
+      <div class="drop-card" id="dropCard">
+        <svg viewBox="0 0 24 24" class="drop-ico"><use href="#i-wave"/></svg>
+        <h1>Достаньте звук из видео</h1>
+        <p>Перетащите сюда видео или аудиофайл — Wavecut вынет звуковую дорожку, а вы сможете её обрезать, подправить и сохранить.</p>
+        <button class="btn primary big" id="btnOpen2"><svg><use href="#i-open"/></svg>Выбрать файл</button>
+        <small>MP4 · MKV · MOV · AVI · WEBM · MP3 · WAV · FLAC · M4A · OGG и другие</small>
+      </div>
+    </section>
+
+    <!-- редактор -->
+    <section id="editor" class="editor" hidden>
+      <div class="stage">
+        <div class="fileinfo">
+          <div class="fname" id="fileName">—</div>
+          <div class="fmeta" id="fileMeta"></div>
+          <div class="sel-info" id="selInfo">Нет выделения</div>
+        </div>
+
+        <div class="wave-wrap" id="waveWrap">
+          <canvas id="wave"></canvas>
+          <div class="hint" id="waveHint">Выделите фрагмент мышью · колесо — масштаб · Shift+колесо — прокрутка</div>
+        </div>
+        <input type="range" id="scroll" min="0" max="1000" value="0" aria-label="Прокрутка">
+
+        <div class="transport">
+          <div class="grp">
+            <button class="icon-btn lg accent" id="btnPlay" title="Воспроизведение (Пробел)"><svg><use href="#i-play"/></svg></button>
+            <button class="icon-btn" id="btnStop" title="Стоп"><svg><use href="#i-stop"/></svg></button>
+            <button class="icon-btn toggle" id="btnLoop" title="Зациклить"><svg><use href="#i-loop"/></svg></button>
+            <div class="time"><span id="tCur">0:00.0</span><span class="dim"> / <span id="tTot">0:00.0</span></span></div>
+          </div>
+          <div class="grp edit">
+            <button class="btn" id="btnTrim" title="Оставить только выделенное">Обрезать</button>
+            <button class="btn" id="btnCut" title="Удалить выделенный фрагмент (Del)">Вырезать</button>
+            <button class="btn" id="btnMute" title="Заменить выделенное тишиной">Заглушить</button>
+            <span class="sep"></span>
+            <button class="icon-btn" id="btnZoomOut" title="Уменьшить масштаб"><svg><use href="#i-minus"/></svg></button>
+            <button class="icon-btn" id="btnZoomIn" title="Увеличить масштаб"><svg><use href="#i-plus"/></svg></button>
+            <button class="icon-btn" id="btnFit" title="Показать всё"><svg><use href="#i-fit"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="side-head">
+          <h2>Обработка</h2>
+          <span class="scope" id="scope">вся запись</span>
+        </div>
+        <div class="fx-list" id="fxList"></div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="overlay" id="busy" hidden><div class="spinner"></div><div id="busyText">Обработка…</div></div>
+  <div class="overlay dropmask" id="dropMask" hidden><div>Отпустите файл, чтобы открыть</div></div>
+
+  <div class="modal" id="exportModal" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="exTitle">
+      <h3 id="exTitle">Сохранить звук</h3>
+      <label class="row">Формат
+        <select id="exFormat">
+          <option value="mp3">MP3 — для телефона и плееров</option>
+          <option value="wav">WAV — без сжатия</option>
+          <option value="flac">FLAC — без потерь, меньше размер</option>
+          <option value="m4a">M4A (AAC)</option>
+          <option value="ogg">OGG Vorbis</option>
+        </select>
+      </label>
+      <label class="row" id="exBitrateRow">Качество
+        <select id="exBitrate">
+          <option value="320">320 кбит/с — максимум</option>
+          <option value="192" selected>192 кбит/с — хорошее</option>
+          <option value="128">128 кбит/с — компактное</option>
+          <option value="96">96 кбит/с — для голоса</option>
+        </select>
+      </label>
+      <label class="check" id="exSelRow"><input type="checkbox" id="exSelOnly"> <span>Сохранить только выделенное</span></label>
+      <p class="note" id="exNote" hidden></p>
+      <div class="modal-actions">
+        <button class="btn" id="exCancel">Отмена</button>
+        <button class="btn primary" id="exGo">Сохранить…</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="wav.js"></script>
+  <script src="dsp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
