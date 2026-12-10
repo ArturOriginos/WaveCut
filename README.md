@@ -35,42 +35,6 @@
 Нужен [Node.js](https://nodejs.org) 20 или новее.
 
 ```bash
-npm install
-npm start
-```
-
-## Сборка .exe
-
-На Windows:
-
-```bash
-npm install
-npm run dist
-```
-
-В папке `dist/` появятся два файла:
-
-- `Wavecut-Setup-<версия>.exe` — установщик
-- `Wavecut-Portable-<версия>.exe` — портативная версия, запускается без установки
-
-### Сборка на GitHub (без установки чего-либо у себя)
-
-1. Загрузите проект в репозиторий на GitHub.
-2. Каждый push в `main` запускает workflow **Build Windows app** (вкладка *Actions*) — готовые `.exe` лежат в *Artifacts* запуска.
-3. Чтобы получить официальный релиз, создайте тег:
-
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-
-   Файлы `.exe` автоматически прикрепятся к странице релиза (*Releases*).
-
-> Совет: после первого `npm install` закоммитьте появившийся `package-lock.json` — сборки станут воспроизводимыми.
-
-## Тесты
-
-```bash
 npm test
 ```
 
